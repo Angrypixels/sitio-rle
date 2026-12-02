@@ -12,6 +12,19 @@ const d = cargar();
 const { formulario, politica, contacto } = sitio.suscripcion;
 // Aparece cuando exista public/img/ilustracion-novedades.webp (WebP con transparencia)
 const hayIlustracion = existsSync(join(process.cwd(), 'public', 'img', 'ilustracion-novedades.webp'));
+// Hitos agrupados por trimestre, del más reciente al más antiguo. Los dos primeros quedan abiertos.
+const ABIERTOS = 2;
+const trimestres = [];
+d.hitos.forEach((h) => {
+  const [a, m] = h.fecha.split('-').map(Number);
+  const q = Math.ceil(m / 3);
+  const id = `${a}-${q}`;
+  let g = trimestres.find((x) => x.id === id);
+  if (!g) trimestres.push(g = { id, a, q, hitos: [] });
+  g.hitos.push(h);
+});
+// Indicadores con al menos un hito, para el filtro
+const conHitos = d.config.indicadores.filter((i) => d.hitos.some((h) => h.indicador_id === i.id));
 ---
 <Base lang={lang} seccion="novedades" pagina="novedades" titulo={t.nav.novedades} descripcion={t.novIntro} esEjemplo={d.esEjemplo}>
   <section class="cabeza grano">
@@ -22,18 +35,32 @@ const hayIlustracion = existsSync(join(process.cwd(), 'public', 'img', 'ilustrac
   </section>
   <section class="seccion">
     <div class="cont dos">
-      <ul class="tiempo">
-        {d.hitos.map((h) => (
-          <li>
-            <time datetime={h.fecha}>{fecha(h.fecha, lang)}</time>
-            <div>
-              {h[`texto_${lang}`] || t.cumplio(h.aliado, d.config.roles.find((r) => r.id === h.rol)[`largo_${lang}`])}
-              <small><a href={ruta(lang, `indicadores/${h.indicador.slug}`)}>{h.indicador[lang]}</a></small>
-            </div>
-          </li>
+      <div class="novedades">
+        {conHitos.length > 1 && (
+          <div class="chips filtro" role="group" aria-label={t.filtrarInd} hidden>
+            <button type="button" data-ind="todos" aria-pressed="true">{t.todosInd2}</button>
+            {conHitos.map((i) => <button type="button" data-ind={i.id} aria-pressed="false" title={i[lang]}>{i.id}. {i[`corto_${lang}`]}</button>)}
+          </div>
+        )}
+        {trimestres.map((g, n) => (
+          <section class="trimestre" data-viejo={n >= ABIERTOS ? '' : undefined}>
+            <h2 class="eyebrow">{t.trimestre(g.q, g.a)} <span>{t.trimMeses[g.q - 1]}</span></h2>
+            <ul class="tiempo">
+              {g.hitos.map((h) => (
+                <li data-ind={h.indicador_id}>
+                  <time datetime={h.fecha}>{fecha(h.fecha, lang)}</time>
+                  <div>
+                    {h[`texto_${lang}`] || t.cumplio(h.aliado, d.config.roles.find((r) => r.id === h.rol)[`largo_${lang}`])}
+                    <small><a href={ruta(lang, `indicadores/${h.indicador.slug}`)}>{h.indicador[lang]}</a></small>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
         ))}
-        {!d.hitos.length && <li class="previsto"><div>{t.sinNovedades}</div></li>}
-      </ul>
+        {trimestres.length > ABIERTOS && <button type="button" class="boton linea mas" hidden>{t.verAnteriores}</button>}
+        {!d.hitos.length && <ul class="tiempo"><li class="previsto"><div>{t.sinNovedades}</div></li></ul>}
+      </div>
       <div class="lado">
       <aside class="suscribir">
         <h2>{t.susTit}</h2>
@@ -75,6 +102,43 @@ const hayIlustracion = existsSync(join(process.cwd(), 'public', 'img', 'ilustrac
 </Base>
 
 <script>
+  // Línea de tiempo: filtro por indicador y trimestres antiguos plegados.
+  // Sin JavaScript se ven todos los hitos y no aparecen ni el filtro ni el botón.
+  {
+    const filtro = document.querySelector('.filtro');
+    const mas = document.querySelector('.novedades .mas');
+    const grupos = [...document.querySelectorAll('.trimestre')];
+    let ind = 'todos';
+    let todos = false;
+    const pintar = () => {
+      grupos.forEach((g) => {
+        let visibles = 0;
+        g.querySelectorAll('li[data-ind]').forEach((li) => {
+          const si = ind === 'todos' || li.dataset.ind === ind;
+          li.hidden = !si;
+          if (si) visibles++;
+        });
+        // Con un indicador elegido se muestran todos sus trimestres: la lista ya es corta.
+        g.hidden = !visibles || (ind === 'todos' && !todos && g.hasAttribute('data-viejo'));
+      });
+      if (mas) mas.hidden = ind !== 'todos' || todos;
+      filtro?.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ind === ind)));
+    };
+    filtro?.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      ind = b.dataset.ind;
+      history.replaceState(null, '', ind === 'todos' ? location.pathname : `#indicador-${ind}`);
+      pintar();
+    });
+    mas?.addEventListener('click', () => { todos = true; pintar(); });
+    // Un enlace desde la ficha (#indicador-5) llega con el filtro puesto
+    const m = location.hash.match(/^#indicador-(\d)$/);
+    if (m && filtro?.querySelector(`[data-ind="${m[1]}"]`)) ind = m[1];
+    if (filtro) filtro.hidden = false;
+    pintar();
+  }
+
   // Envía la suscripción sin salir de la página. Sin JavaScript, el formulario se envía de la forma normal.
   document.querySelectorAll('.alta-correo').forEach((f) => {
     f.addEventListener('submit', async (e) => {

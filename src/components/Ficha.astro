@@ -93,11 +93,13 @@ const frase = (h) => h[`texto_${lang}`] || t.cumplio(h.aliado, d.config.roles.fi
         {ind.previstos.map((p) => (
           <li class="previsto"><time>{fecha(p.fecha, lang)}</time><div>{t.previsto}: {p.rol[`largo_${lang}`].toLowerCase()}</div></li>
         ))}
-        {ind.hitos.map((h) => (
+        {ind.hitos.slice(0, 5).map((h) => (
           <li><time datetime={h.fecha}>{fecha(h.fecha, lang)}</time><div>{frase(h)}</div></li>
         ))}
         {!ind.hitos.length && !ind.previstos.length && <li class="previsto"><div>{t.sinNovedades}</div></li>}
       </ul>
+      {/* La ficha muestra los cinco hitos más recientes; el resto está en Novedades, ya filtrado por este indicador. */}
+      {ind.hitos.length > 5 && <a class="ver-todas" href={`${ruta(lang, 'novedades')}#indicador-${ind.id}`}>{t.verTodasInd} →</a>}
       </div>
 
       <nav class="entre">
