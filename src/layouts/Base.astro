@@ -16,6 +16,8 @@ const logos = [
   ['nmsi', 'Iniciativa de Apoyo al Monitoreo Nacional', 205.76, 81.85, 'https://www.monitoring-support.org/'],
   ['humboldt', 'Instituto Humboldt', 74.93, 81.37, 'https://www.humboldt.org.co/'],
   ['centro-subregional', 'Centro Subregional para la cooperación en Biodiversidad', 229.17, 69.13, 'https://proyectos.humboldt.org.co/enqueandaelhumboldt/2025/centro.html'],
+  // Logo apilado (escudo sobre el nombre): se muestra al 88 % de su lienzo para igualar el peso visual de los demás.
+  ['minambiente', 'Ministerio de Ambiente y Desarrollo Sostenible de Colombia', 192 * 0.88, 121.71 * 0.88, 'https://www.minambiente.gov.co/'],
 ];
 // Datos para buscadores y para la vista previa al compartir el enlace.
 const tituloPagina = titulo ? `${titulo} · ${t.sitio}` : `${t.sitio} · ${t.sub}`;
